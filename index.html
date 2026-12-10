@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DarkFeed — Global Wealth & Intel Terminal</title>
+<style>
+  :root {
+    --bg: #080a0f; --card: #111622; --border: #1e293b;
+    --green: #00ff88; --red: #ff3b5c; --cyan: #00d4ff; --gold: #fbbf24;
+    --text: #f1f5f9; --muted: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; }
+  body { background: var(--bg); color: var(--text); max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 24px; overflow-x: hidden; }
+
+  header { position: sticky; top: 0; z-index: 50; background: rgba(8,10,15,0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 18px; font-weight: 900; letter-spacing: 1px; color: var(--green); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; box-shadow: 0 0 8px var(--green); animation: pulse 1.5s infinite; }
+  select { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 8px; border-radius: 6px; font-size: 12px; outline: none; max-width: 150px; }
+
+  .ticker { background: #0d121d; border-bottom: 1px solid var(--border); padding: 6px 0; overflow: hidden; white-space: nowrap; font-size: 11px; color: var(--cyan); }
+  .ticker-inner { display: inline-block; animation: marquee 22s linear infinite; }
+
+  .ad-slot { margin: 12px 16px; padding: 10px; border: 1px dashed #334155; border-radius: 8px; text-align: center; font-size: 11px; color: var(--muted); background: rgba(255,255,255,0.02); }
+
+  .nav-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px; scrollbar-width: none; border-bottom: 1px solid var(--border); }
+  .nav-scroll::-webkit-scrollbar { display: none; }
+  .tab { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 8px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: 0.2s; }
+  .tab.active { background: rgba(0,255,136,0.12); border-color: var(--green); color: var(--green); }
+
+  .section { display: none; padding: 16px; animation: fadeIn 0.25s ease; }
+  .section.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .card-title { font-size: 14px; font-weight: 700; color: var(--cyan); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: rgba(255,59,92,0.2); color: var(--red); flex-shrink: 0; }
+
+  input[type="number"], input[type="text"], input[type="range"] { width: 100%; background: #090d16; border: 1px solid var(--border); color: #fff; padding: 10px; border-radius: 8px; margin: 8px 0; font-size: 16px; }
+  .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; margin-top: 8px; transition: 0.15s; }
+  .btn:active { transform: scale(0.98); }
+  .btn-green { background: var(--green); color: #000; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-cyan { background: var(--cyan); color: #000; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); text-align: left; margin-bottom: 8px; }
+  .btn-outline:hover { border-color: var(--cyan); }
+
+  .stat-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; }
+  .stat-row > :last-child,
+  .big-num,
+  #simAssetPrice,
+  #scamScore,
+  #tradeTimer,
+  .shop-item p,
+  .result-box,
+  #alertFeed,
+  #scamPrompt,
+  #moralQ {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  .big-num { font-size: 26px; font-weight: 900; color: var(--green); margin: 8px 0; word-break: break-all; }
+  .gold-num { color: var(--gold); }
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .result-box { margin-top: 12px; padding: 12px; border-radius: 8px; background: rgba(0,212,255,0.08); border-left: 3px solid var(--cyan); font-size: 13px; line-height: 1.5; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .shop-item { background: #0b0f19; border: 1px solid var(--border); padding: 10px; border-radius: 8px; text-align: center; }
+  .shop-item h4 { font-size: 12px; margin-bottom: 4px; line-height: 1.3; }
+  .shop-item p { font-size: 11px; color: var(--gold); margin-bottom: 6px; }
+  #scamPrompt, #moralQ { font-size: 13px; line-height: 1.5; margin-bottom: 12px; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  @keyframes marquee { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><span class="dot"></span>DARKFEED</div>
+  <select id="langSelect" aria-label="Language"></select>
+</header>
+
+<div class="ticker">
+  <div class="ticker-inner" id="tickerText">
+    LIVE INTEL: BTC WHALE ALERT +$42.8M • PHISHING SURGE +310% IN ASIA/EU • GLOBAL DEBT CLOCK RISING • AI SCAM CALLS DETECTED • LIVE INTEL: BTC WHALE ALERT +$42.8M • PHISHING SURGE +310% IN ASIA/EU • GLOBAL DEBT CLOCK RISING • AI SCAM CALLS DETECTED •
+  </div>
+</div>
+
+<div class="ad-slot" id="adTop">[ AD SLOT — 320x50 RESPONSIVE BANNER ]</div>
+
+<div class="nav-scroll" id="navTabs"></div>
+
+<div id="sec-radar" class="section active">
+  <div class="card">
+    <div class="card-title"><span data-i18n="radarTitle">LIVE INTELLIGENCE RADAR</span><span class="badge">LIVE</span></div>
+    <div class="stat-row"><span>BTC / USD</span><span style="color:var(--green)" id="btcPrice">$94,280.50 (+3.4%)</span></div>
+    <div class="stat-row"><span data-i18n="scamIndex">Global Scam Threat</span><span style="color:var(--red)">HIGH (87/100)</span></div>
+    <div class="stat-row"><span data-i18n="whaleFlow">24h Whale Netflow</span><span style="color:var(--cyan)">+$618.4M</span></div>
+    <div class="stat-row"><span data-i18n="topVector">Top Attack Vector</span><span>Fake Wallet Airdrop</span></div>
+  </div>
+  <div class="card">
+    <div class="card-title" data-i18n="liveAlerts">RECENT INTERCEPTED THREATS</div>
+    <div id="alertFeed" style="font-size:12px; line-height:1.6; color:#cbd5e1;"></div>
+  </div>
+</div>
+
+<div id="sec-wealth" class="section">
+  <div class="card">
+    <div class="card-title" data-i18n="wealthTitle">GLOBAL WEALTH RANKING</div>
+    <p class="hint" data-i18n="wealthDesc">Enter your annual income (USD) to see your global rank:</p>
+    <input type="number" id="incomeInput" value="35000" min="100" inputmode="decimal">
+    <button class="btn btn-green" id="wealthBtn" data-i18n="calcBtn">ANALYZE RANK</button>
+    <div class="result-box" id="wealthRes">Top 4.8% globally. You earn more than 7.6 billion people.</div>
+  </div>
+</div>
+
+<div id="sec-timemachine" class="section">
+  <div class="card">
+    <div class="card-title" data-i18n="tmTitle">ASSET TIME MACHINE (2015 → NOW)</div>
+    <p class="hint" data-i18n="tmDesc">If you invested $1,000 in 2015:</p>
+    <input type="number" id="tmAmount" value="1000" min="1" inputmode="decimal">
+    <div class="grid-2" id="tmButtons"></div>
+    <div class="result-box" id="tmRes">BTC Value Today: <strong style="color:var(--green)">$380,000</strong> (+37,900%)</div>
+  </div>
+</div>
+
+<div id="sec-crisis" class="section">
+  <div class="card">
+    <div class="card-title"><span data-i18n="crisisTitle">CRISIS SURVIVAL STRESS TEST</span><span class="badge">SIM</span></div>
+    <p class="hint" data-i18n="crisisDesc">Liquid Savings vs. Monthly Expenses (USD):</p>
+    <input type="number" id="savInput" placeholder="Savings ($)" value="6000" min="0" inputmode="decimal">
+    <input type="number" id="expInput" placeholder="Monthly Cost ($)" value="2500" min="1" inputmode="decimal">
+    <button class="btn btn-red" id="crisisBtn" data-i18n="runSim">RUN SURVIVAL TEST</button>
+    <div class="result-box" id="crisisRes">Survival Runway: <strong>2.4 Months</strong>. High risk if sudden job loss occurs.</div>
+  </div>
+</div>
+
+<div id="sec-scamgame" class="section">
+  <div class="card">
+    <div class="card-title"><span data-i18n="scamGameTitle">ANTI-SCAM SURVIVAL</span><span id="scamScore" style="color:var(--green)">HP: 100%</span></div>
+    <p id="scamPrompt"></p>
+    <div id="scamChoices"></div>
+    <div class="result-box" id="scamFeedback" style="display:none;"></div>
+  </div>
+</div>
+
+<div id="sec-trade" class="section">
+  <div class="card">
+    <div class="card-title"><span data-i18n="tradeTitle">30S LIGHTNING TRADING</span><span id="tradeTimer" class="badge">30s</span></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+      <div><small style="color:var(--muted)">BALANCE</small><div class="big-num" id="tradeBal">$10,000</div></div>
+      <div style="text-align:right;"><small style="color:var(--muted)">ASSET</small><div style="font-size:18px;font-weight:700;color:var(--cyan)" id="simAssetPrice">$100.00</div></div>
+    </div>
+    <div class="grid-2">
+      <button class="btn btn-green" id="buyBtn" data-i18n="buyBtn">LONG / BUY</button>
+      <button class="btn btn-red" id="sellBtn" data-i18n="sellBtn">SHORT / SELL</button>
+    </div>
+    <button class="btn btn-cyan" id="tradeStartBtn" data-i18n="resetTrade">RESET / START 30S</button>
+    <div class="result-box" id="tradeRes" style="display:none;"></div>
+  </div>
+</div>
+
+<div id="sec-hacker" class="section">
+  <div class="card">
+    <div class="card-title"><span data-i18n="hackTitle">CIPHER BREACH CHALLENGE</span><span class="badge">LVL 1</span></div>
+    <p class="hint" data-i18n="hackClue">Crack the 3-digit vault pin (Clue: Sum = 12, Digits ascending, First = 2):</p>
+    <input type="text" id="hackInput" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="***" aria-label="Vault pin">
+    <button class="btn btn-cyan" id="hackBtn" data-i18n="decryptBtn">EXECUTE DECRYPT</button>
+    <div class="result-box" id="hackRes">STATUS: LOCKED — Awaiting Input...</div>
+  </div>
+</div>
+
+<div id="sec-moral" class="section">
+  <div class="card">
+    <div class="card-title" data-i18n="moralTitle">DARK DILEMMA PROTOCOL</div>
+    <p id="moralQ"></p>
+    <button class="btn btn-outline" id="moralA"></button>
+    <button class="btn btn-outline" id="moralB"></button>
+    <div class="result-box" id="moralRes" style="display:none;"></div>
+  </div>
+</div>
+
+<div id="sec-billionaire" class="section">
+  <div class="card">
+    <div class="card-title" data-i18n="billTitle">SPEND $100 BILLION</div>
+    <div class="big-num gold-num" id="billLeft">$100,000,000,000</div>
+    <p class="hint" id="billNote"></p>
+    <div class="grid-2" id="shopGrid"></div>
+    <button class="btn btn-outline" id="refundBtn" data-i18n="refundBtn">REFUND ALL</button>
+  </div>
+</div>
+
+<div class="ad-slot" id="adBottom">[ NATIVE SPONSOR SLOT — HIGH CTR ]</div>
+
+<script>
+const LANGS = {
+  en: {
+    name: "English",
+    tabs: ["Radar", "Wealth Rank", "Time Machine", "Crisis Test", "Scam Game", "30s Trade", "Hacker", "Dilemma", "Billionaire"],
+    radarTitle: "LIVE INTELLIGENCE RADAR",
+    scamIndex: "Global Scam Threat",
+    whaleFlow: "24h Whale Netflow",
+    topVector: "Top Attack Vector",
+    liveAlerts: "RECENT INTERCEPTED THREATS",
+    wealthTitle: "GLOBAL WEALTH RANKING",
+    wealthDesc: "Enter your annual income (USD) to see your global rank:",
+    calcBtn: "ANALYZE RANK",
+    tmTitle: "ASSET TIME MACHINE (2015 → NOW)",
+    tmDesc: "If you invested this amount in 2015:",
+    crisisTitle: "CRISIS SURVIVAL TEST",
+    crisisDesc: "Liquid Savings vs. Monthly Expenses (USD):",
+    runSim: "RUN SURVIVAL TEST",
+    scamGameTitle: "ANTI-SCAM SURVIVAL",
+    tradeTitle: "30S LIGHTNING TRADE",
+    buyBtn: "BUY / LONG",
+    sellBtn: "SELL / SHORT",
+    resetTrade: "RESET / START 30S",
+    hackTitle: "CIPHER BREACH",
+    hackClue: "Crack the 3-digit vault pin (Clue: Sum = 12, Digits ascending, First = 2):",
+    decryptBtn: "EXECUTE DECRYPT",
+    moralTitle: "DARK DILEMMA",
+    billTitle: "SPEND $100 BILLION",
+    refundBtn: "REFUND ALL"
+  },
+  zh: {
+    name: "简体中文",
+    tabs: ["情报雷达", "财富排行", "资产时光机", "危机生存", "防骗挑战", "30秒交易", "黑客破译", "道德困境", "首富花钱"],
+    radarTitle: "全球实时金融与防骗雷达",
+    scamIndex: "全球诈骗威胁",
+    whaleFlow: "24小时巨鲸净流入",
+    topVector: "主要攻击方式",
+    liveAlerts: "最近拦截的威胁",
+    wealthTitle: "全球财富排名计算器",
+    wealthDesc: "输入你的年收入（美元），查看全球排名：",
+    calcBtn: "立即测算",
+    tmTitle: "资产时光机 (2015→今)",
+    tmDesc: "如果这笔钱在 2015 年投入：",
+    crisisTitle: "人生危机生存压力测试",
+    crisisDesc: "流动储蓄 vs 每月支出（美元）：",
+    runSim: "开始生存测试",
+    scamGameTitle: "反诈生存互动挑战",
+    tradeTitle: "30秒闪电交易模拟",
+    buyBtn: "做多 / 买入",
+    sellBtn: "做空 / 卖出",
+    resetTrade: "重置 / 开始 30 秒",
+    hackTitle: "全球黑客密码破译",
+    hackClue: "破解 3 位金库密码（线索：各位之和 = 12，数字递增，首位 = 2）：",
+    decryptBtn: "执行解密",
+    moralTitle: "人性道德困境抉择",
+    billTitle: "花光 1000 亿美元",
+    refundBtn: "全部退款"
+  },
+  "zh-TW": {
+    name: "繁體中文",
+    tabs: ["情報雷達", "財富排行", "資產時光機", "危機生存", "防騙挑戰", "30秒交易", "駭客破譯", "道德困境", "首富花錢"],
+    radarTitle: "全球即時金融與防騙雷達",
+    scamIndex: "全球詐騙威脅",
+    whaleFlow: "24小時巨鯨淨流入",
+    topVector: "主要攻擊方式",
+    liveAlerts: "最近攔截的威脅",
+    wealthTitle: "全球財富排名計算器",
+    wealthDesc: "輸入你的年收入（美元），查看全球排名：",
+    calcBtn: "立即測算",
+    tmTitle: "資產時光機",
+    tmDesc: "如果這筆錢在 2015 年投入：",
+    crisisTitle: "危機生存壓力測試",
+    crisisDesc: "流動儲蓄 vs 每月支出（美元）：",
+    runSim: "開始生存測試",
+    scamGameTitle: "反詐生存互動挑戰",
+    tradeTitle: "30秒閃電交易模擬",
+    buyBtn: "買入",
+    sellBtn: "賣出",
+    resetTrade: "重置 / 開始 30 秒",
+    hackTitle: "駭客密碼破譯",
+    hackClue: "破解 3 位金庫密碼（線索：各位之和 = 12，數字遞增，首位 = 2）：",
+    decryptBtn: "執行解密",
+    moralTitle: "人性道德困境抉擇",
+    billTitle: "花光 1000 億美元",
+    refundBtn: "全部退款"
+  },
+  es: { name: "Español", tabs: ["Radar", "Riqueza", "Máquina Tiempo", "Crisis", "Anti-Estafa", "Trade 30s", "Hacker", "Dilema", "Multimillonario"], radarTitle: "RADAR DE INTELIGENCIA", wealthTitle: "RANKING MUNDIAL DE RIQUEZA", tmTitle: "MÁQUINA DEL TIEMPO", crisisTitle: "PRUEBA DE CRISIS", scamGameTitle: "SUPERVIVENCIA ANTI-ESTAFA", tradeTitle: "TRADING RELÁMPAGO 30S", hackTitle: "DESCIFRADO HACKER", moralTitle: "DILEMA MORAL", billTitle: "GASTA $100 MIL MILLONES", calcBtn: "ANALIZAR", buyBtn: "COMPRAR", sellBtn: "VENDER" },
+  fr: { name: "Français", tabs: ["Radar", "Richesse", "Machine Temps", "Crise", "Anti-Arnaque", "Trade 30s", "Hacker", "Dilemme", "Milliardaire"], radarTitle: "RADAR D'INTELLIGENCE", wealthTitle: "CLASSEMENT MONDIAL", tmTitle: "MACHINE À REMONTER LE TEMPS", crisisTitle: "TEST DE CRISE", scamGameTitle: "SURVIE ANTI-ARNAQUE", tradeTitle: "TRADING ÉCLAIR 30S", hackTitle: "DÉCRYPTAGE HACKER", moralTitle: "DILEMME MORAL", billTitle: "DÉPENSEZ 100 MILLIARDS $", calcBtn: "ANALYSER", buyBtn: "ACHETER", sellBtn: "VENDRE" },
+  de: { name: "Deutsch", tabs: ["Radar", "Reichtum", "Zeitmaschine", "Krise", "Scam-Test", "30s Trade", "Hacker", "Dilemma", "Milliardär"], radarTitle: "ECHTZEIT-RADAR", wealthTitle: "WELTWEITES VERMÖGEN", tmTitle: "ASSET-ZEITMASCHINE", crisisTitle: "KRISENTEST", scamGameTitle: "ANTI-SCAM ÜBERLEBEN", tradeTitle: "30S BLITZ-TRADING", hackTitle: "HACKER-CODE", moralTitle: "MORALISCHES DILEMMA", billTitle: "100 MRD. $ AUSGEBEN", calcBtn: "BERECHNEN", buyBtn: "KAUFEN", sellBtn: "VERKAUFEN" },
+  ja: { name: "日本語", tabs: ["レーダー", "富裕層順位", "タイムマシン", "危機テスト", "詐欺サバイバル", "30秒取引", "ハッカー", "究極の選択", "富豪体験"], radarTitle: "リアルタイム金融・詐欺レーダー", wealthTitle: "世界富裕層ランキング", tmTitle: "資産タイムマシン", crisisTitle: "人生危機サバイバル", scamGameTitle: "詐欺回避サバイバル", tradeTitle: "30秒超高速トレード", hackTitle: "ハッカー暗号解読", moralTitle: "究極の道徳ジレンマ", billTitle: "1000億ドル使い切る", calcBtn: "分析する", buyBtn: "買い", sellBtn: "売り" },
+  ko: { name: "한국어", tabs: ["레이더", "부자 순위", "타임머신", "위기 테스트", "사기 생존", "30초 거래", "해커", "딜레마", "억만장자"], radarTitle: "실시간 금융·사기 레이더", wealthTitle: "글로벌 부자 순위", tmTitle: "자산 타임머신", crisisTitle: "위기 생존 테스트", scamGameTitle: "사기 예방 서바이벌", tradeTitle: "30초 번개 트레이딩", hackTitle: "해커 암호 해독", moralTitle: "도덕적 딜레마", billTitle: "1000억 달러 쓰기", calcBtn: "분석하기", buyBtn: "매수", sellBtn: "매도" },
+  ar: { name: "العربية", dir: "rtl", tabs: ["الرادار", "الثروة", "آلة الزمن", "الأزمة", "الاحتيال", "تداول 30ث", "هاكر", "معضلة", "ملياردير"], radarTitle: "رادار الاستخبارات المباشر", wealthTitle: "تصنيف الثروة العالمي", tmTitle: "آلة زمن الأصول", crisisTitle: "اختبار البقاء", scamGameTitle: "تحدي مكافحة الاحتيال", tradeTitle: "تداول سريع 30 ثانية", hackTitle: "فك التشفير", moralTitle: "معضلة أخلاقية", billTitle: "أنفق 100 مليار دولار", calcBtn: "تحليل", buyBtn: "شراء", sellBtn: "بيع" },
+  ru: { name: "Русский", tabs: ["Радар", "Богатство", "Машина времени", "Кризис", "Анти-Скам", "Трейд 30с", "Хакер", "Дилемма", "Миллиардер"], radarTitle: "РАДАР РАЗВЕДКИ", wealthTitle: "МИРОВОЙ РЕЙТИНГ БОГАТСТВА", tmTitle: "МАШИНА ВРЕМЕНИ АКТИВОВ", crisisTitle: "ТЕСТ НА ВЫЖИВАНИЕ", scamGameTitle: "ВЫЖИВАНИЕ ПРОТИВ СКАМА", tradeTitle: "ТРЕЙДИНГ ЗА 30 СЕК", hackTitle: "ВЗЛОМ ШИФРА", moralTitle: "МОРАЛЬНАЯ ДИЛЕММА", billTitle: "ПОТРАТЬ $100 МЛРД", calcBtn: "РАССЧИТАТЬ", buyBtn: "КУПИТЬ", sellBtn: "ПРОДАТЬ" },
+  pt: { name: "Português", tabs: ["Radar", "Riqueza", "Máquina Tempo", "Crise", "Anti-Golpe", "Trade 30s", "Hacker", "Dilema", "Bilionário"] },
+  hi: { name: "हिन्दी", tabs: ["रडार", "संपत्ति", "टाइम मशीन", "संकट", "स्कैम गेम", "30s ट्रेड", "हैकर", "दुविधा", "अरबपति"] },
+  id: { name: "Indonesia", tabs: ["Radar", "Kekayaan", "Mesin Waktu", "Krisis", "Anti-Scam", "Trade 30d", "Hacker", "Dilema", "Miliarder"] },
+  vi: { name: "Tiếng Việt", tabs: ["Radar", "Giàu có", "Cỗ máy thời gian", "Khủng hoảng", "Chống lừa đảo", "Giao dịch 30s", "Hacker", "Tiến thoái", "Tỷ phú"] },
+  th: { name: "ไทย", tabs: ["เรดาร์", "อันดับความรวย", "ไทม์แมชชีน", "ทดสอบวิกฤต", "เอาตัวรอด", "เทรด 30วิ", "แฮกเกอร์", "ทางเลือก", "มหาเศรษฐี"] },
+  tr: { name: "Türkçe", tabs: ["Radar", "Servet", "Zaman Makinesi", "Kriz", "Dolandırıcılık", "30sn İşlem", "Hacker", "İkilem", "Milyarder"] },
+  it: { name: "Italiano", tabs: ["Radar", "Ricchezza", "Macchina Tempo", "Crisi", "Anti-Truffa", "Trade 30s", "Hacker", "Dilemma", "Miliardario"] },
+  nl: { name: "Nederlands", tabs: ["Radar", "Rijkdom", "Tijdmachine", "Crisis", "Anti-Scam", "30s Trade", "Hacker", "Dilemma", "Miljardair"] },
+  pl: { name: "Polski", tabs: ["Radar", "Bogactwo", "Wehikuł Czasu", "Kryzys", "Anty-Scam", "Trade 30s", "Haker", "Dylemat", "Miliarder"] },
+  uk: { name: "Українська", tabs: ["Радар", "Багатство", "Машина часу", "Криза", "Анти-Скам", "Трейд 30с", "Хакер", "Дилема", "Мільярдер"] },
+  ms: { name: "Melayu", tabs: ["Radar", "Kekayaan", "Mesin Masa", "Krisis", "Anti-Scam", "Dagangan 30s", "Penggodam", "Dilema", "Bilioniar"] },
+  tl: { name: "Tagalog", tabs: ["Radar", "Yaman", "Time Machine", "Krisis", "Anti-Scam", "30s Trade", "Hacker", "Dilemma", "Bilyonaryo"] },
+  bn: { name: "বাংলা", tabs: ["রাডার", "সম্পদ", "টাইম মেশিন", "সংকট", "স্ক্যাম", "৩০সে ট্রেড", "হ্যাকার", "দ্বিধা", "বিলিয়নেয়ার"] },
+  ur: { name: "اردو", dir: "rtl", tabs: ["ریڈار", "دولت", "ٹائم مشین", "بحران", "اسکیم", "ٹریڈ", "ہیکر", "الجھن", "ارب پتی"] },
+  fa: { name: "فارسی", dir: "rtl", tabs: ["رادار", "ثروت", "ماشین زمان", "بحران", "ضد کلاهبرداری", "ترید", "هکر", "دوراهی", "میلیاردر"] },
+  he: { name: "עברית", dir: "rtl", tabs: ["רדאר", "עושר", "מכונת זמן", "משבר", "הונאות", "מסחר", "האקר", "דילמה", "מיליארדר"] },
+  sv: { name: "Svenska", tabs: ["Radar", "Rikedom", "Tidsmaskin", "Kris", "Anti-Scam", "30s Handel", "Hacker", "Dilemma", "Miljardär"] },
+  no: { name: "Norsk", tabs: ["Radar", "Rikdom", "Tidsmaskin", "Krise", "Anti-Scam", "30s Handel", "Hacker", "Dilemma", "Milliardær"] },
+  da: { name: "Dansk", tabs: ["Radar", "Rigdom", "Tidsmaskine", "Krise", "Anti-Scam", "30s Handel", "Hacker", "Dilemma", "Milliardær"] },
+  fi: { name: "Suomi", tabs: ["Tutka", "Varallisuus", "Aikakone", "Kriisi", "Huijauspeli", "30s Kauppa", "Hakkeri", "Dilemma", "Miljardööri"] },
+  el: { name: "Ελληνικά", tabs: ["Ραντάρ", "Πλούτος", "Χρονομηχανή", "Κρίση", "Απάτες", "Trade 30s", "Χάκερ", "Δίλημμα", "Δισεκατομμυριούχος"] },
+  cs: { name: "Čeština", tabs: ["Radar", "Bohatství", "Stroj času", "Krize", "Podvody", "30s Obchod", "Hacker", "Dilema", "Miliardář"] },
+  ro: { name: "Română", tabs: ["Radar", "Bogăție", "Mașina Timpului", "Criză", "Anti-Scam", "Trade 30s", "Hacker", "Dilemă", "Miliardar"] },
+  hu: { name: "Magyar", tabs: ["Radar", "Gazdagság", "Időgép", "Válság", "Átverés", "30mp Kereskedés", "Hacker", "Dilemma", "Milliárdos"] },
+  sw: { name: "Kiswahili", tabs: ["Rada", "Utajiri", "Mashine ya Muda", "Mgogoro", "Ulaghai", "Biashara 30s", "Mdukuzi", "Mtanziko", "Bilionea"] },
+  af: { name: "Afrikaans", tabs: ["Radar", "Rykdom", "Tydmasjien", "Krisis", "Bedrog", "30s Handel", "Kraker", "Dilemma", "Miljardêr"] }
+};
+
+const SEC_IDS = ["radar", "wealth", "timemachine", "crisis", "scamgame", "trade", "hacker", "moral", "billionaire"];
+const TM_ASSETS = [
+  { name: "Bitcoin (BTC)", mult: 380 },
+  { name: "NVIDIA (NVDA)", mult: 145 },
+  { name: "Tesla (TSLA)", mult: 22 },
+  { name: "Gold (XAU)", mult: 2.8 }
+];
+const ALERTS = [
+  "[02m ago] Fake Ledger Chrome Extension drained $1.2M",
+  "[14m ago] 18,400 ETH moved from Unknown Wallet to Binance",
+  "[29m ago] WhatsApp AI Voice Cloning scam spike reported",
+  "[41m ago] US Treasury Yield drops 4bps — Risk assets rally"
+];
+const SCAMS = [
+  {
+    q: "SMS: 'Your bank account is suspended. Click bit.ly/verify-kyc within 2 hours.' What do you do?",
+    opts: ["Click and log in fast", "Ignore and call the official bank number", "Reply STOP"],
+    ok: 1,
+    exp: "Banks do not send shortened links that demand an urgent login."
+  },
+  {
+    q: "Telegram DM from 'Admin': 'Send 0.1 ETH to verify your wallet and get 1 ETH back instantly!'",
+    opts: ["Send 0.1 ETH", "Block and report immediately", "Ask for proof"],
+    ok: 1,
+    exp: "This is a double-your-crypto advance-fee scam. Real admins do not DM you first."
+  },
+  {
+    q: "A caller says they are from tech support and asks you to install a remote-access app.",
+    opts: ["Install it so they can help", "Hang up and call the company using a number from its official site", "Give them the one-time code they texted"],
+    ok: 1,
+    exp: "Unsolicited remote-access requests are a takeover scam. Use a number you look up yourself."
+  }
+];
+const MORAL = {
+  q: "You find a hardware wallet with $5,000,000 on the street. No ID, untraceable. What do you do?",
+  a: "Keep it silently (68% chose this)",
+  b: "Turn it in to authorities (32% chose this)"
+};
+const SHOP = [
+  { name: "Private Jet G700", cost: 78000000 },
+  { name: "Mega Yacht", cost: 500000000 },
+  { name: "NBA Team", cost: 4000000000 },
+  { name: "Social Network X", cost: 44000000000 }
+];
+
+let curLang = "en";
+let scamIdx = 0;
+let hp = 100;
+let scamTimer = null;
+let bal = 10000;
+let price = 100;
+let timeLeft = 0;
+let tradeInt = null;
+let bill = 100000000000;
+
+function textPack() {
+  return { ...LANGS.en, ...LANGS[curLang] };
+}
+
+function initUI() {
+  const sel = document.getElementById("langSelect");
+  Object.keys(LANGS).forEach(code => {
+    const opt = document.createElement("option");
+    opt.value = code;
+    opt.textContent = LANGS[code].name;
+    sel.appendChild(opt);
+  });
+  sel.addEventListener("change", () => changeLang(sel.value));
+  changeLang("en");
+
+  document.getElementById("wealthBtn").addEventListener("click", calcWealth);
+  document.getElementById("crisisBtn").addEventListener("click", calcCrisis);
+  document.getElementById("buyBtn").addEventListener("click", () => tradeAction("BUY"));
+  document.getElementById("sellBtn").addEventListener("click", () => tradeAction("SELL"));
+  document.getElementById("tradeStartBtn").addEventListener("click", startTradeGame);
+  document.getElementById("hackBtn").addEventListener("click", checkHack);
+  document.getElementById("hackInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") checkHack();
+  });
+  document.getElementById("moralA").addEventListener("click", () => voteMoral("a"));
+  document.getElementById("moralB").addEventListener("click", () => voteMoral("b"));
+  document.getElementById("refundBtn").addEventListener("click", resetBill);
+
+  renderTmButtons();
+  renderAlerts();
+  renderScam();
+  renderMoral();
+  renderShop();
+}
+
+function changeLang(code) {
+  curLang = LANGS[code] ? code : "en";
+  const sel = document.getElementById("langSelect");
+  sel.value = curLang;
+  document.documentElement.lang = curLang;
+  document.documentElement.dir = LANGS[curLang].dir || "ltr";
+  const t = textPack();
+  const nav = document.getElementById("navTabs");
+  const activeIdx = [...nav.children].findIndex(el => el.classList.contains("active"));
+  nav.innerHTML = "";
+  t.tabs.forEach((label, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tab" + ((activeIdx === -1 ? i === 0 : i === activeIdx) ? " active" : "");
+    btn.textContent = label;
+    btn.addEventListener("click", () => switchTab(i));
+    nav.appendChild(btn);
+  });
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.getAttribute("data-i18n");
+    if (t[key]) el.textContent = t[key];
+  });
+}
+
+function switchTab(idx) {
+  document.querySelectorAll(".tab").forEach((el, i) => el.classList.toggle("active", i === idx));
+  document.querySelectorAll(".section").forEach((el, i) => el.classList.toggle("active", i === idx));
+  const active = document.querySelector(".tab.active");
+  if (active) active.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+}
+
+function renderAlerts() {
+  const feed = document.getElementById("alertFeed");
+  feed.innerHTML = "";
+  ALERTS.forEach(text => {
+    const row = document.createElement("div");
+    row.style.marginBottom = "6px";
+    row.textContent = text;
+    feed.appendChild(row);
+  });
+}
+
+function calcWealth() {
+  const inc = Number(document.getElementById("incomeInput").value) || 0;
+  let pct = "58.0%";
+  if (inc >= 100000) pct = "0.9%";
+  else if (inc >= 50000) pct = "2.8%";
+  else if (inc >= 20000) pct = "8.5%";
+  else if (inc >= 5000) pct = "26.0%";
+  const strong = document.createElement("strong");
+  strong.style.color = "var(--green)";
+  strong.textContent = "Top " + pct;
+  const box = document.getElementById("wealthRes");
+  box.textContent = "";
+  box.append("Global Rank: ", strong, " of 8.1 billion people.");
+}
+
+function renderTmButtons() {
+  const grid = document.getElementById("tmButtons");
+  TM_ASSETS.forEach(asset => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-outline";
+    btn.textContent = asset.name;
+    btn.addEventListener("click", () => calcTM(asset.mult, asset.name));
+    grid.appendChild(btn);
+  });
+}
+
+function calcTM(mult, name) {
+  const amt = Number(document.getElementById("tmAmount").value) || 1000;
+  const val = Math.round(amt * mult).toLocaleString();
+  const gain = ((mult - 1) * 100).toLocaleString();
+  const strong = document.createElement("strong");
+  strong.style.color = "var(--green)";
+  strong.textContent = "$" + val;
+  const box = document.getElementById("tmRes");
+  box.textContent = "";
+  box.append(name + " value today: ", strong, " (+" + gain + "%)");
+}
+
+function calcCrisis() {
+  const savings = Number(document.getElementById("savInput").value) || 0;
+  const expenses = Number(document.getElementById("expInput").value) || 1;
+  const months = (savings / expenses).toFixed(1);
+  let status = "CRITICAL DANGER";
+  if (months >= 6) status = "SAFE ZONE";
+  else if (months >= 3) status = "VULNERABLE";
+  const strong = document.createElement("strong");
+  strong.textContent = months + " months";
+  const box = document.getElementById("crisisRes");
+  box.textContent = "";
+  box.append("Runway: ", strong, " — " + status);
+}
+
+function renderScam() {
+  const s = SCAMS[scamIdx % SCAMS.length];
+  document.getElementById("scamPrompt").textContent = s.q;
+  const box = document.getElementById("scamChoices");
+  box.innerHTML = "";
+  s.opts.forEach((label, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn btn-outline";
+    b.textContent = label;
+    b.addEventListener("click", () => answerScam(i, s));
+    box.appendChild(b);
+  });
+}
+
+function answerScam(choice, s) {
+  const fb = document.getElementById("scamFeedback");
+  fb.style.display = "block";
+  fb.textContent = "";
+  const title = document.createElement("strong");
+  if (choice === s.ok) {
+    title.style.color = "var(--green)";
+    title.textContent = "SURVIVED! ";
+  } else {
+    hp = Math.max(0, hp - 50);
+    document.getElementById("scamScore").textContent = "HP: " + hp + "%";
+    document.getElementById("scamScore").style.color = hp > 0 ? "var(--gold)" : "var(--red)";
+    title.style.color = "var(--red)";
+    title.textContent = "HIT! (-50 HP) ";
+  }
+  fb.append(title, s.exp);
+  document.getElementById("scamChoices").querySelectorAll("button").forEach(btn => {
+    btn.disabled = true;
+  });
+  clearTimeout(scamTimer);
+  scamTimer = setTimeout(() => {
+    if (hp <= 0) {
+      hp = 100;
+      scamIdx = 0;
+      document.getElementById("scamScore").textContent = "HP: 100%";
+      document.getElementById("scamScore").style.color = "var(--green)";
+    } else {
+      scamIdx++;
+    }
+    fb.style.display = "none";
+    renderScam();
+  }, 1800);
+}
+
+function startTradeGame() {
+  clearInterval(tradeInt);
+  bal = 10000;
+  price = 100;
+  timeLeft = 30;
+  document.getElementById("tradeBal").textContent = "$10,000";
+  document.getElementById("simAssetPrice").textContent = "$100.00";
+  document.getElementById("tradeTimer").textContent = "30s";
+  document.getElementById("tradeRes").style.display = "none";
+  tradeInt = setInterval(() => {
+    timeLeft--;
+    document.getElementById("tradeTimer").textContent = timeLeft + "s";
+    price = Math.max(10, price * (1 + (Math.random() - 0.49) * 0.08));
+    document.getElementById("simAssetPrice").textContent = "$" + price.toFixed(2);
+    if (timeLeft <= 0) {
+      clearInterval(tradeInt);
+      tradeInt = null;
+      const box = document.getElementById("tradeRes");
+      box.style.display = "block";
+      box.textContent = "TIME UP! Final balance: $" + Math.round(bal).toLocaleString();
+    }
+  }, 1000);
+}
+
+function tradeAction(dir) {
+  if (!tradeInt || timeLeft <= 0) return;
+  const move = (Math.random() - 0.48) * 1200;
+  bal = Math.max(0, bal + (dir === "BUY" ? move : -move));
+  document.getElementById("tradeBal").textContent = "$" + Math.round(bal).toLocaleString();
+}
+
+function checkHack() {
+  const val = document.getElementById("hackInput").value.trim();
+  const res = document.getElementById("hackRes");
+  res.textContent = "";
+  const title = document.createElement("strong");
+  if (val === "246") {
+    title.style.color = "var(--green)";
+    title.textContent = "ACCESS GRANTED! ";
+    res.append(title, "Vault unlocked.");
+  } else {
+    title.style.color = "var(--red)";
+    title.textContent = "ACCESS DENIED. ";
+    res.append(title, "Use the clue: three ascending digits, first is 2, sum is 12.");
+  }
+}
+
+function renderMoral() {
+  document.getElementById("moralQ").textContent = MORAL.q;
+  document.getElementById("moralA").textContent = MORAL.a;
+  document.getElementById("moralB").textContent = MORAL.b;
+}
+
+function voteMoral() {
+  const r = document.getElementById("moralRes");
+  r.style.display = "block";
+  r.textContent = "Vote recorded on this device only: the sample split is 68% keep vs 32% return. Nothing is uploaded.";
+}
+
+function renderShop() {
+  const g = document.getElementById("shopGrid");
+  g.innerHTML = "";
+  SHOP.forEach(it => {
+    const d = document.createElement("div");
+    d.className = "shop-item";
+    const h = document.createElement("h4");
+    h.textContent = it.name;
+    const p = document.createElement("p");
+    p.textContent = "$" + (it.cost / 1e6).toLocaleString() + "M";
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn btn-green";
+    b.style.padding = "6px";
+    b.style.fontSize = "11px";
+    b.textContent = "BUY";
+    b.addEventListener("click", () => buyBill(it.cost));
+    d.append(h, p, b);
+    g.appendChild(d);
+  });
+}
+
+function formatBill() {
+  document.getElementById("billLeft").textContent = "$" + bill.toLocaleString();
+}
+
+function buyBill(cost) {
+  const note = document.getElementById("billNote");
+  if (bill >= cost) {
+    bill -= cost;
+    formatBill();
+    note.textContent = bill === 0 ? "Balance cleared." : "";
+  } else {
+    note.textContent = "Not enough left for that purchase.";
+  }
+}
+
+function resetBill() {
+  bill = 100000000000;
+  formatBill();
+  document.getElementById("billNote").textContent = "";
+}
+
+initUI();
+setInterval(() => {
+  const p = 94000 + Math.random() * 800;
+  document.getElementById("btcPrice").textContent =
+    "$" + p.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " (+3.4%)";
+}, 3000);
+</script>
+</body>
+</html>
